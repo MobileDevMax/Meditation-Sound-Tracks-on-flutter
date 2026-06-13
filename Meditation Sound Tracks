@@ -1,0 +1,141 @@
+import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
+
+void main() => runApp(MeditationApp());
+
+class MeditationApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Meditation Sound Tracks',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: SoundTrackScreen(),
+    );
+  }
+}
+
+class SoundTrack {
+  final String title;
+  final String url; 
+
+  SoundTrack({required this.title, required this.url});
+}
+
+class SoundTrackScreen extends StatefulWidget {
+  @override
+  _SoundTrackScreenState createState() => _SoundTrackScreenState();
+}
+
+class _SoundTrackScreenState extends State<SoundTrackScreen> {
+  final AudioPlayer _player = AudioPlayer();
+  final List<SoundTrack> _tracks = [
+    SoundTrack(
+      title: 'Gentle Rain',
+      url:
+          'https://example.com/audio/gentle_rain.mp3', 
+    ),
+    SoundTrack(
+      title: 'Forest Ambience',
+      url:
+          'https://example.com/audio/forest_ambience.mp3', 
+    ),
+    SoundTrack(
+      title: 'Ocean Waves',
+      url:
+          'https://example.com/audio/ocean_waves.mp3',
+    ),
+  ];
+
+  int? _currentTrackIndex;
+  PlayerState? _playerState;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _player.playerStateStream.listen((state) {
+      setState(() {
+        _playerState = state;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _playTrack(int index) async {
+    final track = _tracks[index];
+
+    try {
+      await _player.setUrl(track.url);
+      await _player.play();
+      setState(() {
+        _currentTrackIndex = index;
+      });
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error playing track: ${track.title}')),
+      );
+    }
+  }
+
+  void _pause() {
+    _player.pause();
+  }
+
+  void _stop() {
+    _player.stop();
+    setState(() {
+      _currentTrackIndex = null;
+    });
+  }
+
+  Widget _buildTrackItem(int index) {
+    final track = _tracks[index];
+    final isPlaying = _currentTrackIndex == index && _player.playing;
+
+    return ListTile(
+      title: Text(track.title),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isPlaying)
+            IconButton(
+              icon: Icon(Icons.pause),
+              onPressed: _pause,
+            )
+          else
+            IconButton(
+              icon: Icon(Icons.play_arrow),
+              onPressed: () => _playTrack(index),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Meditation Sound Tracks'),
+        actions: [
+          if (_player.playing)
+            IconButton(
+              icon: Icon(Icons.stop),
+              onPressed: _stop,
+            ),
+        ],
+      ),
+      body: ListView.builder(
+        itemCount: _tracks.length,
+        itemBuilder: (context, index) => _buildTrackItem(index),
+      ),
+    );
+  }
+}
